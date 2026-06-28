@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>anotherlife</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{
+      --bg:#f6f7f4;--panel:#ffffff;--ink:#171918;--muted:#68706b;--quiet:#9aa29d;
+      --line:#dfe5df;--line-strong:#cbd5cd;--teal:#1f8a70;--blue:#3e6f97;
+      --plum:#725c8a;--gold:#a77a2f;--rose:#b65d4c;--shadow:0 18px 50px rgba(19,28,24,.08);
+      --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --serif:Georgia,"Times New Roman",serif;
+    }
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);letter-spacing:0}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    .app{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+    .topbar{height:62px;display:flex;align-items:center;gap:14px;padding:0 26px;border-bottom:1px solid var(--line);background:rgba(246,247,244,.82);backdrop-filter:blur(14px)}
+    .brand{font-family:var(--serif);font-size:24px;font-weight:500}
+    .status{color:var(--muted);font-size:13px}
+    .top-actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+    .btn,.ghost,.mode-btn,.mini-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;min-height:38px;padding:0 13px}
+    .btn{background:var(--ink);border-color:var(--ink);color:white}
+    .ghost:hover,.mode-btn:hover,.mini-btn:hover{border-color:var(--line-strong);background:#f9faf8}
+    .btn[disabled]{opacity:.62;cursor:wait}
+    .stage{position:relative;min-height:calc(100vh - 62px);display:grid;place-items:center;padding:34px}
+    .source-wrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.9}
+    #sourceCanvas{width:min(58vw,680px);height:min(58vw,680px);max-height:680px}
+    .screen{position:relative;z-index:1;width:min(920px,100%);display:grid;gap:22px}
+    .choice{width:min(760px,100%);margin:0 auto;display:grid;gap:18px;text-align:center}
+    .choice h1{font-family:var(--serif);font-size:44px;font-weight:500;line-height:1.05;margin:0}
+    .choice p{margin:0 auto;color:var(--muted);max-width:560px;line-height:1.55}
+    .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .mode-btn{text-align:left;padding:18px;min-height:132px;background:rgba(255,255,255,.76);box-shadow:0 12px 34px rgba(19,28,24,.05)}
+    .mode-btn strong{display:block;font-family:var(--serif);font-size:24px;font-weight:500;margin-bottom:8px}
+    .mode-btn span{display:block;color:var(--muted);line-height:1.45}
+    .panel{background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:24px}
+    .panel-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+    .panel-head h2{font-family:var(--serif);font-size:31px;font-weight:500;line-height:1.1;margin:0}
+    .panel-head p{margin:7px 0 0;color:var(--muted);line-height:1.5}
+    .step-count{margin-left:auto;color:var(--quiet);font-size:12px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+    .field{margin-bottom:16px}
+    .label{display:block;color:var(--quiet);font-size:11px;text-transform:uppercase;letter-spacing:.11em;margin-bottom:7px}
+    .input,.area,.select{width:100%;border:1px solid var(--line);background:white;border-radius:8px;padding:11px 12px;color:var(--ink);outline:none}
+    .area{min-height:118px;resize:vertical;line-height:1.48}
+    .input:focus,.area:focus,.select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,138,112,.11)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .step-actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+    .examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .chip{border:1px solid var(--line);background:white;border-radius:999px;color:var(--muted);padding:8px 11px;font-size:13px}
+    .chip:hover{color:var(--ink);border-color:var(--line-strong)}
+    .api-pop{position:absolute;top:70px;right:24px;width:min(420px,calc(100vw - 32px));z-index:4;display:none}
+    .api-pop.open{display:block}
+    .api-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .results{width:min(1180px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(330px,.9fr);gap:22px;align-items:start}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .tab{border:1px solid var(--line);background:white;border-radius:8px;padding:9px 11px;color:var(--muted)}
+    .tab.active{background:var(--ink);border-color:var(--ink);color:white}
+    .path-title{display:flex;gap:13px;align-items:flex-start}
+    .path-mark{width:7px;height:56px;border-radius:999px;flex:none}
+    .path-title h2{font-family:var(--serif);font-size:34px;font-weight:500;line-height:1.08;margin:0}
+    .path-title p{color:var(--muted);line-height:1.52;margin:8px 0 0}
+    .section-title{color:var(--quiet);font-size:11px;text-transform:uppercase;letter-spacing:.11em;margin:22px 0 10px}
+    .skill{border:1px solid var(--line);border-radius:8px;background:white;padding:13px;margin-bottom:10px}
+    .skill-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:12px}
+    .skill strong{display:block}
+    .skill p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+    .hours{text-align:right;font-family:var(--serif);font-size:25px}
+    .bar{height:6px;border-radius:999px;background:#edf1ed;overflow:hidden;margin-top:11px}
+    .bar i{display:block;height:100%;border-radius:999px;background:var(--teal)}
+    .quest,.signal{border-bottom:1px solid var(--line);padding:10px 0}
+    .quest:last-child,.signal:last-child{border-bottom:0}
+    .quest strong,.signal strong{display:block;margin-bottom:4px}
+    .quest span,.signal span{display:block;color:var(--muted);font-size:13px;line-height:1.42}
+    .tracker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:11px 0}
+    .tracker-row:last-child{border-bottom:0}
+    .tracker-row strong{display:block}
+    .tracker-row span{color:var(--muted);font-size:13px}
+    .track-actions{display:flex;gap:6px}
+    .mini-btn{min-height:32px;padding:0 9px;font-size:12px}
+    .track-bar{grid-column:1/-1;height:6px;border-radius:999px;background:#edf1ed;overflow:hidden}
+    .track-bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+    .toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:white;border-radius:8px;padding:12px 14px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.18s;z-index:6}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .hidden{display:none!important}
+    @media (max-width:880px){
+      .stage{padding:22px 16px}
+      .choice h1{font-size:34px}
+      .mode-grid,.results,.row,.api-grid{grid-template-columns:1fr}
+      .topbar{padding:0 16px}
+      .status{display:none}
+      .results{gap:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">anotherlife</div>
+      <div class="status" id="statusText">choose a path</div>
+      <div class="top-actions">
+        <button class="ghost" id="apiToggle">Model API</button>
+        <button class="ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="api-pop panel" id="apiPanel">
+      <div class="api-grid">
+        <div class="field">
+          <label class="label" for="apiProvider">Provider</label>
+          <select class="select" id="apiProvider">
+            <option value="openai">OpenAI</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="google">Google</option>
+            <option value="openai-compatible">Compatible</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="apiModel">Model</label>
+          <input class="input" id="apiModel" value="gpt-4.1" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="apiEndpoint">Endpoint</label>
+        <input class="input" id="apiEndpoint" value="https://api.openai.com/v1" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label class="label" for="apiKey">API key</label>
+        <input class="input" id="apiKey" type="password" placeholder="sk-..." autocomplete="off" />
+      </div>
+      <label class="chip"><input id="saveApiKey" type="checkbox" /> Save key locally</label>
+      <button class="btn" id="saveApiBtn" style="margin-left:8px">Save</button>
+    </div>
+
+    <main class="stage">
+      <div class="source-wrap"><canvas id="sourceCanvas" width="680" height="680"></canvas></div>
+
+      <section class="screen choice" id="choiceScreen">
+        <h1>What life are we prototyping?</h1>
+        <p>Start from a known target, or build three Odyssey lives from your own clues.</p>
+        <div class="mode-grid">
+          <button class="mode-btn" data-mode="target"><strong>I know the target</strong><span>NASA engineer, OpenAI researcher, founder, investor, artist.</span></button>
+          <button class="mode-btn" data-mode="odyssey"><strong>I feel unclear</strong><span>Answer life-design prompts first. The plan is generated after the inputs exist.</span></button>
+        </div>
+      </section>
+
+      <section class="screen panel hidden" id="targetScreen">
+        <div class="panel-head">
+          <div>
+            <h2>Target path</h2>
+            <p>Give the model a destination and your current starting point.</p>
+          </div>
+        </div>
+        <div class="examples">
+          <button class="chip" data-example="nasa">NASA engineer</button>
+          <button class="chip" data-example="openai">OpenAI researcher</button>
+          <button class="chip" data-example="buffett">Buffett-style investor</button>
+          <button class="chip" data-example="musk">Musk-style builder</button>
+        </div>
+        <div class="field">
+          <label class="label" for="targetGoal">I want to become</label>
+          <textarea class="area" id="targetGoal">a NASA aerospace engineer working on spacecraft systems and mission hardware</textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label class="label" for="targetBase">Current base</label>
+            <textarea class="area" id="targetBase">I enjoy physics, math, coding, and hands-on engineering projects.</textarea>
+          </div>
+          <div class="field">
+            <label class="label" for="targetConstraints">Constraints</label>
+            <textarea class="area" id="targetConstraints">health, steady study rhythm, and time for project documentation</textarea>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label class="label" for="targetMonths">Time horizon</label>
+            <select class="select" id="targetMonths"><option value="3">3 months</option><option value="12" selected>1 year</option><option value="36">3 years</option></select>
+          </div>
+          <div class="field">
+            <label class="label" for="targetHours">Hours per week</label>
+            <input class="input" id="targetHours" type="number" min="1" max="60" value="8" />
+          </div>
+        </div>
+        <div class="step-actions">
+          <button class="ghost" data-back>Back</button>
+          <button class="btn" id="targetGenerate">Generate plan</button>
+        </div>
+      </section>
+
+      <section class="screen panel hidden" id="odysseyScreen">
+        <div class="panel-head">
+          <div>
+            <h2 id="odysseyTitle">Energy map</h2>
+            <p id="odysseyHint">Notice what gives and takes energy before choosing a life.</p>
+          </div>
+          <div class="step-count" id="stepCount">1 / 6</div>
+        </div>
+        <div class="field">
+          <label class="label" id="odysseyLabel" for="odysseyAnswer">Your answer</label>
+          <textarea class="area" id="odysseyAnswer"></textarea>
+        </div>
+        <div class="step-actions">
+          <button class="ghost" id="odysseyBack">Back</button>
+          <button class="btn" id="odysseyNext">Next</button>
+        </div>
+      </section>
+
+      <section class="results hidden" id="resultScreen">
+        <div class="panel">
+          <div class="tabs" id="tabs"></div>
+          <div id="planView"></div>
+        </div>
+        <aside>
+          <div class="panel">
+            <div class="section-title">Weekly quests</div>
+            <div id="questView"></div>
+          </div>
+          <div class="panel" style="margin-top:18px">
+            <div class="section-title">Progress tracker</div>
+            <div id="trackerView"></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const providerDefaults={
+      openai:{endpoint:'https://api.openai.com/v1',model:'gpt-4.1'},
+      deepseek:{endpoint:'https://api.deepseek.com',model:'deepseek-v4-flash'},
+      anthropic:{endpoint:'https://api.anthropic.com/v1',model:'claude-sonnet-4'},
+      google:{endpoint:'https://generativelanguage.googleapis.com/v1beta',model:'gemini-2.5-pro'},
+      'openai-compatible':{endpoint:'http://localhost:11434/v1',model:'your-model-name'}
+    };
+    const examples={
+      nasa:{goal:'a NASA aerospace engineer working on spacecraft systems and mission hardware',base:'I enjoy physics, math, coding, CAD, and hands-on engineering projects. I want the plan to account for NASA/USAJOBS-style engineering signals, Pathways internships, documentation, and portfolio evidence.',constraints:'health, steady study rhythm, and time for project documentation'},
+      openai:{goal:'an OpenAI researcher who contributes to frontier AI systems and publishes serious research',base:'I can code and read ML papers. I want the plan to account for strong programming, deep learning, distributed systems, research taste, papers, and internships or lab experience.',constraints:'sleep, ethical judgment, and time to understand papers deeply'},
+      buffett:{goal:'a Buffett-style long-term investor with patient judgment and excellent business analysis',base:'I want to learn accounting, valuation, annual reports, competitive advantages, capital allocation, and emotional discipline through real research memos.',constraints:'capital preservation, intellectual honesty, and no short-term gambling'},
+      musk:{goal:'a Musk-style builder who can reason from first principles and ship ambitious technical products',base:'I want a plan that combines engineering depth, manufacturing intuition, product taste, recruiting, fundraising, and relentless execution without becoming reckless.',constraints:'health, ethics, and relationships'}
+    };
+    const odysseySteps=[
+      {title:'Energy map',hint:'What activities give you energy, and what drains it?',label:'Energy signals'},
+      {title:'Workview',hint:'What makes work meaningful to you?',label:'Work beliefs'},
+      {title:'Lifeview',hint:'What does a good life need to contain?',label:'Life beliefs'},
+      {title:'Curiosity',hint:'What people, fields, tools, or problems keep pulling your attention?',label:'Curiosities'},
+      {title:'Assets and constraints',hint:'What do you already have, and what must be protected?',label:'Assets / constraints'},
+      {title:'Unreasonable alternatives',hint:'If status, money, and fear were quieter, what three lives might you try?',label:'Possible lives'}
+    ];
+    const colors=['#1f8a70','#3e6f97','#725c8a'];
+    const state={mode:null,step:0,plans:[],selected:0,source:'local',progress:{},odyssey:{},api:{provider:'openai',endpoint:'https://api.openai.com/v1',model:'gpt-4.1',key:'',saveKey:false}};
+    const el=id=>document.getElementById(id);
+    const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+    const titleCase=s=>String(s||'').replace(/\w\S*/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase());
+
+    function show(screen){
+      ['choiceScreen','targetScreen','odysseyScreen','resultScreen'].forEach(id=>el(id).classList.toggle('hidden',id!==screen));
+    }
+    function toast(msg){el('toast').textContent=msg;el('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el('toast').classList.remove('show'),1800)}
+    function syncApi(){state.api={provider:el('apiProvider').value,endpoint:el('apiEndpoint').value.trim(),model:el('apiModel').value.trim(),key:el('apiKey').value.trim(),saveKey:el('saveApiKey').checked}}
+    function applyApi(){el('apiProvider').value=state.api.provider;el('apiEndpoint').value=state.api.endpoint;el('apiModel').value=state.api.model;el('apiKey').value=state.api.key;el('saveApiKey').checked=state.api.saveKey}
+    function save(){try{localStorage.setItem('anotherlife_state',JSON.stringify({...state,api:{...state.api,key:state.api.saveKey?state.api.key:''}}))}catch(e){}}
+    function restore(){try{const saved=JSON.parse(localStorage.getItem('anotherlife_state')||'null');if(saved)Object.assign(state,saved)}catch(e){}}
+
+    function targetPayload(){
+      return {mode:'target',goal:el('targetGoal').value.trim(),base:el('targetBase').value.trim(),constraints:el('targetConstraints').value.trim(),months:Number(el('targetMonths').value),hours:Number(el('targetHours').value)};
+    }
+    function odysseyPayload(){
+      return {mode:'odyssey',goal:'generate three Odyssey plans from life-design inputs',base:'',constraints:state.odyssey[4]||'',months:12,hours:8,odyssey:Object.fromEntries(odysseySteps.map((s,i)=>[s.title,state.odyssey[i]||'']))};
+    }
+    function payload(){return state.mode==='odyssey'?odysseyPayload():targetPayload()}
+    function compactTheme(text){
+      const words=String(text||'another life').replace(/[^\p{L}\p{N}\s-]/gu,' ').split(/\s+/).filter(w=>w.length>2&&!/^(the|and|with|who|for|into|style|become|becoming)$/i.test(w));
+      return titleCase(words.slice(0,3).join(' ')||'Another Life');
+    }
+    function skillSeeds(text){
+      const lower=text.toLowerCase();let skills=[];
+      if(/nasa|aerospace|spacecraft|engineer/.test(lower))skills.push(['Engineering fundamentals','Math, physics, mechanics, controls, and systems thinking.',70],['CAD and simulation','Model parts, test assumptions, and document tradeoffs.',45],['Hardware portfolio','Build tested projects with clear evidence.',55],['Internship readiness','Map eligibility, resumes, references, and timelines.',28]);
+      if(/openai|research|machine learning|frontier/.test(lower))skills.push(['ML foundations','Deep learning, transformers, optimization, and evaluation.',75],['Research execution','Reproduce papers, form hypotheses, and run experiments.',65],['AI systems','Distributed training, data pipelines, profiling, and reliability.',45],['Publication track record','Workshop papers, preprints, or technical reports.',40]);
+      if(/buffett|invest|valuation/.test(lower))skills.push(['Accounting fluency','Read statements until business quality becomes visible.',55],['Valuation memos','Write assumptions, risks, and margin of safety.',60],['Business quality','Moats, management, capital allocation, and industry structure.',50],['Temperament','Decision journals and patience under uncertainty.',35]);
+      if(/musk|builder|first principles|technical product/.test(lower))skills.push(['First-principles reasoning','Break problems into physics, software, cost, and coordination.',55],['Technical shipping','Prototype, test, recruit feedback, and compress cycles.',65],['Operations sense','Supply chains, quality, reliability, and execution cadence.',45],['Leadership under constraints','Hiring, fundraising narratives, priorities, and ethics.',35]);
+      skills.push(['Project evidence','Make visible artifacts that prove the direction is real.',35],['Feedback loops','Ask specific people for concrete reactions.',25],['Reflection practice','Track energy, decisions, and tradeoffs weekly.',20]);
+      const seen=new Set();return skills.filter(s=>!seen.has(s[0])&&seen.add(s[0])).slice(0,7);
+    }
+    function localPlans(data){
+      const theme=compactTheme(data.mode==='odyssey'?(data.odyssey?.['Unreasonable alternatives']||data.odyssey?.Curiosity||'Odyssey'):data.goal);
+      const total=Math.round(data.months*4.33*data.hours);const max=Math.round(total*.75);const seeds=skillSeeds(`${data.goal} ${data.base} ${JSON.stringify(data.odyssey||{})}`);
+      const pathNames=data.mode==='odyssey'?['Familiar Upgrade','Side Door','Wild Card']:['Craft Path','Experiment Path','Community Path'];
+      return pathNames.map((title,i)=>({name:`Life ${i+1}`,title:`${theme} ${title}`,color:colors[i],thesis:i===0?'Build credibility through deliberate practice and visible artifacts.':i===1?'Run small experiments before overcommitting.':'Let the identity form through people, feedback, and shared proof.',project:i===0?`A 30-day ${theme.toLowerCase()} proof-of-work log.`:i===1?`Three tiny ${theme.toLowerCase()} experiments with feedback.`:`A ${theme.toLowerCase()} learning circle or demo night.`,target_profile:targetSignals(data,seeds),skills:seeds.map((s,idx)=>({name:s[0],practice:s[1],hours:Math.max(10,Math.round((s[2]*(1+(i-1)*.12))/5)*5)})).map(s=>({...s,hours:Math.min(s.hours,max)})),quests:[['Practice block',`${Math.max(2,Math.floor(data.hours*.45))}h on the highest-leverage skill.`],['Artifact','Ship one small visible artifact.'],['Feedback','Ask one person for a concrete reaction.'],['Energy check','Write five lines on what felt alive, draining, or fake.']],evidence:['A visible portfolio trail.','A weekly record of hours and decisions.','At least one external signal of use, critique, or collaboration.'],constraints:data.constraints,total,deep:Math.round(total*.7)}));
+    }
+    function targetSignals(data,seeds){
+      const text=`${data.goal} ${data.base} ${JSON.stringify(data.odyssey||{})}`.toLowerCase();
+      if(/nasa|aerospace|spacecraft/.test(text))return{likely_requirements:['Engineering degree path or equivalent role-specific education','NASA Pathways-style eligibility gates such as citizenship, enrollment, GPA, and work-hour availability where relevant','Hands-on engineering portfolio with documentation, testing, CAD/simulation, and systems thinking','Internship-ready resume, references, and USAJOBS application materials'],useful_sources_to_check:['NASA Pathways','USAJOBS NASA engineering postings','NASA internships and project pages'],assumptions:['Local sketch based on stable public NASA hiring signals; use model generation for role-specific research.']};
+      if(/openai|frontier ai|researcher|machine learning/.test(text))return{likely_requirements:['Strong ML/software/systems fundamentals','Evidence of original research ideas through first-author publications, serious projects, or equivalent work','Ability to own a research agenda and run long experiments','Hands-on experience with LLMs, RL/RLHF, evals, synthetic data, or production ML systems where relevant'],useful_sources_to_check:['OpenAI careers','current OpenAI research engineer/scientist postings','public research profiles and papers'],assumptions:['Local sketch based on public OpenAI role signals; use model generation for current postings.']};
+      if(/buffett|invest/.test(text))return{likely_requirements:['Accounting fluency','Long-form valuation memos','Business-quality judgment','Temperament and decision journaling'],useful_sources_to_check:['annual reports','shareholder letters','investor memos'],assumptions:['Abstract aspiration translated into trainable investor capabilities.']};
+      if(/musk|builder|first principles/.test(text))return{likely_requirements:['First-principles technical reasoning','Fast prototype-to-test loops','Operations and manufacturing intuition','Recruiting, capital, and ethical decision-making under pressure'],useful_sources_to_check:['technical biographies','company engineering blogs','public product postmortems'],assumptions:['Abstract aspiration translated into builder capabilities, not personality imitation.']};
+      return{likely_requirements:seeds.slice(0,4).map(s=>s[0]),useful_sources_to_check:['official careers pages','job descriptions','internship pages','public portfolios or research profiles'],assumptions:data.mode==='odyssey'?['Built from the user life-design answers.']:['Local sketch; model generation can research the target more deeply.']};
+    }
+    function systemPrompt(total){
+      return [
+        'You are a life-design researcher and skill-acquisition planner.',
+        'First build a target profile, then design three Odyssey-style paths.',
+        'For concrete roles, organizations, or job titles, infer requirements from official career pages, job descriptions, internships, public role requirements, and credible professional signals. If browsing/tools are available, use official sources first. If browsing is unavailable, state assumptions in the JSON.',
+        'For abstract aspirations like Warren Buffett or Elon Musk, translate the aspiration into trainable capabilities, decision habits, evidence, and ethical constraints. Do not imitate personality.',
+        'For unclear users, use the life-design inputs: energy map, workview, lifeview, curiosity, assets, constraints, and unreasonable alternatives.',
+        'Return JSON only. No markdown.',
+        `Total available hours are about ${total}. Skill hours in each path must not exceed ${Math.round(total*.75)}.`
+      ].join(' ');
+    }
+    function modelUser(data){
+      return JSON.stringify({input:data,response_schema:{paths:[{name:'Life 1',title:'string',thesis:'string',project:'string',target_profile:{likely_requirements:['string'],useful_sources_to_check:['string'],assumptions:['string']},skills:[{name:'string',hours:40,practice:'string',evidence:'string'}],quests:[['title','description']],evidence:['string'],constraints:'string'}]}},null,2);
+    }
+    async function generate(data){
+      syncApi();const btn=state.mode==='odyssey'?el('odysseyNext'):el('targetGenerate');btn.disabled=true;btn.textContent='Generating...';
+      try{state.plans=state.api.key?await generateWithModel(data):localPlans(data);state.source=state.api.key?'model':'local';state.selected=0;save();renderResults();show('resultScreen');toast(state.source==='model'?'Model plan generated':'Local sketch generated')}catch(e){console.error(e);toast(e.message||'Generation failed')}finally{btn.disabled=false;btn.textContent=state.mode==='odyssey'?'Generate Odyssey plans':'Generate plan'}
+    }
+    async function generateWithModel(data){
+      const total=Math.round(data.months*4.33*data.hours);const system=systemPrompt(total);const user=modelUser(data);let raw;
+      if(state.api.provider==='anthropic')raw=await callAnthropic(system,user);else if(state.api.provider==='google')raw=await callGoogle(system,user);else raw=await callOpenAI(system,user);
+      const parsed=parseJson(raw);return normalizePlans(parsed,data,total);
+    }
+    async function postJson(url,headers,body){const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});const text=await res.text();let data;try{data=text?JSON.parse(text):null}catch(e){data={raw:text}}if(!res.ok)throw new Error(`API ${res.status}: ${data?.error?.message||data?.message||res.statusText}`);return data}
+    function base(){return state.api.endpoint.replace(/\/+$/,'')}
+    async function callOpenAI(system,user){const url=base().endsWith('/chat/completions')?base():`${base()}/chat/completions`;const body={model:state.api.model,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.7};if(['openai','deepseek'].includes(state.api.provider))body.response_format={type:'json_object'};const data=await postJson(url,{Authorization:`Bearer ${state.api.key}`,'Content-Type':'application/json'},body);return data?.choices?.[0]?.message?.content||''}
+    async function callAnthropic(system,user){const url=base().endsWith('/messages')?base():`${base()}/messages`;const data=await postJson(url,{'x-api-key':state.api.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'},{model:state.api.model,max_tokens:4000,system,messages:[{role:'user',content:user}]});return(data?.content||[]).map(p=>p.text||'').join('\n')}
+    async function callGoogle(system,user){const model=encodeURIComponent(state.api.model);const url=base().includes(':generateContent')?`${base()}?key=${encodeURIComponent(state.api.key)}`:`${base()}/models/${model}:generateContent?key=${encodeURIComponent(state.api.key)}`;const data=await postJson(url,{'Content-Type':'application/json'},{contents:[{role:'user',parts:[{text:`${system}\n\n${user}`}]}],generationConfig:{responseMimeType:'application/json'}});return data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('\n')||''}
+    function parseJson(raw){const cleaned=String(raw||'').trim().replace(/^```(?:json)?/,'').replace(/```$/,'').trim();try{return JSON.parse(cleaned)}catch(e){const s=cleaned.indexOf('{'),t=cleaned.lastIndexOf('}');if(s>=0&&t>s)return JSON.parse(cleaned.slice(s,t+1));throw new Error('Model did not return valid JSON')}}
+    function normalizePlans(result,data,total){const paths=Array.isArray(result?.paths)?result.paths:[];if(!paths.length)throw new Error('Model response did not include paths');return paths.slice(0,3).map((p,i)=>({name:p.name||`Life ${i+1}`,title:p.title||`Life ${i+1}`,color:colors[i],thesis:p.thesis||'',project:p.project||p.side_project?.title||'',target_profile:p.target_profile||{likely_requirements:[],useful_sources_to_check:[],assumptions:[]},skills:(p.skills||[]).slice(0,8).map(s=>({name:String(s.name||'Skill'),practice:String(s.practice||s.evidence||''),hours:clamp(Math.round(Number(s.hours)||20),5,Math.round(total*.75))})),quests:p.quests||p.weekly_quests||[],evidence:p.evidence||[],constraints:data.constraints,total,deep:(p.skills||[]).reduce((a,s)=>a+(Number(s.hours)||0),0)}))}
+
+    function renderResults(){
+      const plan=state.plans[state.selected];el('statusText').textContent=state.source==='model'?'model-generated plan':'local sketch';
+      el('tabs').innerHTML=state.plans.map((p,i)=>`<button class="tab ${i===state.selected?'active':''}" data-tab="${i}">${esc(p.name)}: ${esc(p.title)}</button>`).join('');
+      el('planView').innerHTML=`<div class="path-title"><div class="path-mark" style="background:${plan.color}"></div><div><h2>${esc(plan.title)}</h2><p>${esc(plan.thesis)}</p></div></div><div class="section-title">Target signals</div>${renderSignals(plan)}<div class="section-title">Side project</div><div class="signal"><strong>${esc(plan.project)}</strong><span>${esc((plan.evidence||[])[0]||'Make the work visible.')}</span></div><div class="section-title">Skill budget</div>${plan.skills.map((s,i)=>`<div class="skill"><div class="skill-top"><div><strong>${esc(s.name)}</strong><p>${esc(s.practice)}</p></div><div class="hours">${s.hours}h</div></div><div class="bar"><i style="width:${Math.min(100,s.hours/Math.max(...plan.skills.map(x=>x.hours))*100)}%;background:${colors[i%colors.length]}"></i></div></div>`).join('')}`;
+      el('questView').innerHTML=(plan.quests||[]).map(q=>Array.isArray(q)?`<div class="quest"><strong>${esc(q[0])}</strong><span>${esc(q[1])}</span></div>`:`<div class="quest"><strong>${esc(q.title||'Quest')}</strong><span>${esc(q.description||'')}</span></div>`).join('');
+      renderTracker();
+    }
+    function renderSignals(plan){const tp=plan.target_profile||{};const items=[...(tp.likely_requirements||[]).map(x=>['Requirement',x]),...(tp.assumptions||[]).map(x=>['Assumption',x])];return items.length?items.map(x=>`<div class="signal"><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></div>`).join(''):'<div class="signal"><span>No target signals yet.</span></div>'}
+    function keyFor(plan,skill){return `${plan.title}::${skill.name}`.toLowerCase().replace(/[^a-z0-9]+/g,'-')}
+    function renderTracker(){const plan=state.plans[state.selected];el('trackerView').innerHTML=plan.skills.map((s,i)=>{const key=keyFor(plan,s),h=state.progress[key]?.hours||0,pct=Math.min(100,Math.round(h/Math.max(1,s.hours)*100));return`<div class="tracker-row" data-skill="${i}"><div><strong>${esc(s.name)}</strong><span>${h%1?h.toFixed(1):h} / ${s.hours}h logged</span></div><div class="track-actions"><button class="mini-btn" data-add=".5">+0.5h</button><button class="mini-btn" data-add="1">+1h</button></div><div class="track-bar"><i style="width:${pct}%"></i></div></div>`}).join('')}
+    function addProgress(i,h){const plan=state.plans[state.selected],skill=plan.skills[i],key=keyFor(plan,skill);const p=state.progress[key]||{hours:0,logs:[]};p.hours=Math.round((p.hours+h)*10)/10;p.logs.push({ts:Date.now(),h});state.progress[key]=p;save();renderTracker()}
+    function renderOdyssey(){const step=odysseySteps[state.step];el('odysseyTitle').textContent=step.title;el('odysseyHint').textContent=step.hint;el('odysseyLabel').textContent=step.label;el('stepCount').textContent=`${state.step+1} / ${odysseySteps.length}`;el('odysseyAnswer').value=state.odyssey[state.step]||'';el('odysseyBack').textContent=state.step?'Back':'Start over';el('odysseyNext').textContent=state.step===odysseySteps.length-1?'Generate Odyssey plans':'Next'}
+    function drawSource(){const c=el('sourceCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height,t=Date.now()/900;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(31,138,112,.18)';ctx.lineWidth=1.5;for(let i=0;i<9;i++){const r=42+i*26+Math.sin(t+i*.7)*6;ctx.beginPath();ctx.arc(w/2,h/2,r,0,Math.PI*2);ctx.stroke()}ctx.strokeStyle='rgba(62,111,151,.28)';ctx.beginPath();ctx.moveTo(w/2,h/2-170);ctx.bezierCurveTo(w/2-36,h/2-40,w/2+36,h/2+40,w/2,h/2+170);ctx.stroke();requestAnimationFrame(drawSource)}
+
+    document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;if(state.mode==='target')show('targetScreen');else{state.step=0;renderOdyssey();show('odysseyScreen')}el('statusText').textContent=state.mode==='target'?'target path':'odyssey questions'});
+    document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('choiceScreen'));
+    document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{const x=examples[b.dataset.example];el('targetGoal').value=x.goal;el('targetBase').value=x.base;el('targetConstraints').value=x.constraints;toast(`${b.textContent.trim()} loaded`)});
+    el('targetGenerate').onclick=()=>{state.mode='target';generate(targetPayload())};
+    el('odysseyBack').onclick=()=>{state.odyssey[state.step]=el('odysseyAnswer').value;if(state.step>0){state.step--;renderOdyssey()}else show('choiceScreen')};
+    el('odysseyNext').onclick=()=>{state.odyssey[state.step]=el('odysseyAnswer').value;if(state.step<odysseySteps.length-1){state.step++;renderOdyssey()}else{state.mode='odyssey';generate(odysseyPayload())}};
+    el('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;state.selected=Number(b.dataset.tab);renderResults();save()};
+    el('trackerView').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;addProgress(Number(e.target.closest('[data-skill]').dataset.skill),Number(b.dataset.add))};
+    el('apiToggle').onclick=()=>el('apiPanel').classList.toggle('open');
+    el('apiProvider').onchange=()=>{const d=providerDefaults[el('apiProvider').value];el('apiEndpoint').value=d.endpoint;el('apiModel').value=d.model;syncApi();save()};
+    el('saveApiBtn').onclick=()=>{syncApi();save();toast('API settings saved')};
+    el('resetBtn').onclick=()=>{localStorage.removeItem('anotherlife_state');location.reload()};
+    restore();applyApi();show('choiceScreen');el('statusText').textContent='choose a path';drawSource();
+  </script>
+</body>
+</html>
